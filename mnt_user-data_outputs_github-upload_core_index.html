@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BlackBerry Core</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #000; color: #e6f4ff; overflow: hidden;
+  }
+
+  /* Field: dense glowing tiles in perspective */
+  #field {
+    position: fixed; inset: 0; perspective: 900px; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 45%, #0a1630 0%, #04081a 55%, #000 100%);
+  }
+  #cloud {
+    position: absolute; left: 50%; top: 50%;
+    width: 180%; height: 180%; margin-left: -90%; margin-top: -90%;
+    transform-style: preserve-3d;
+    animation: drift 60s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    0%   { transform: rotateX(8deg) rotateY(-14deg) translate3d(0, 0, 0); }
+    100% { transform: rotateX(-6deg) rotateY(12deg) translate3d(-20px, 10px, 0); }
+  }
+  #wires { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+  #wires line { stroke: #3fb4ff; stroke-opacity: .22; stroke-width: 1; }
+
+  .tile {
+    position: absolute; width: 62px; height: 26px; padding: 0;
+    border: none; border-radius: 3px; cursor: pointer;
+    background: var(--c);
+    box-shadow: 0 0 6px var(--c), 0 0 16px var(--c-soft);
+    transform: translate(-50%, -50%) scale(var(--s)) rotate(var(--r));
+    opacity: var(--o);
+    animation: flicker var(--d) ease-in-out infinite;
+    animation-delay: var(--dl);
+    transition: transform .25s, box-shadow .25s;
+  }
+  .tile:hover, .tile:focus {
+    outline: none; z-index: 50 !important;
+    transform: translate(-50%, -50%) scale(calc(var(--s) * 1.35)) rotate(var(--r));
+    box-shadow: 0 0 14px #fff, 0 0 30px var(--c);
+  }
+  .tile::before {
+    content: ""; position: absolute; inset: 3px; border-radius: 2px;
+    background: linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 60%);
+  }
+  .blue   { --c: #2330ff; --c-soft: rgba(60,80,255,.6); }
+  .cyan   { --c: #18d6ff; --c-soft: rgba(40,200,255,.6); }
+  .pink   { --c: #ff3d6e; --c-soft: rgba(255,70,120,.55); }
+  .violet { --c: #a33bff; --c-soft: rgba(170,80,255,.5); }
+  @keyframes flicker { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.4); } }
+
+  /* Central box, after King Candy's connected display */
+  #core-box {
+    position: fixed; left: 50%; top: 50%;
+    width: min(62vw, 640px); height: min(44vh, 360px);
+    transform: translate(-50%, -50%);
+    z-index: 10; cursor: pointer;
+    border-radius: 26px;
+    border: 2px solid #8fe0ff;
+    background: rgba(10, 40, 80, .18);
+    box-shadow:
+      0 0 18px #3fb4ff, 0 0 46px rgba(63,180,255,.6),
+      inset 0 0 26px rgba(63,180,255,.45);
+    animation: boxpulse 4s ease-in-out infinite;
+  }
+  #core-box::before, #core-box::after {
+    content: ""; position: absolute; inset: -14px; border-radius: 34px;
+    border: 1.5px solid rgba(143,224,255,.45);
+    box-shadow: 0 0 10px rgba(63,180,255,.5);
+    pointer-events: none;
+  }
+  #core-box::after { inset: -28px; border-radius: 42px; border-color: rgba(143,224,255,.22); }
+  #core-box canvas {
+    position: absolute; inset: 10px; width: calc(100% - 20px); height: calc(100% - 20px);
+    border-radius: 18px;
+  }
+  #core-label {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    text-align: center; pointer-events: none;
+    background: rgba(2, 12, 26, .72); border: 1px solid rgba(143,224,255,.7); border-radius: 12px;
+    padding: 12px 22px; box-shadow: 0 0 18px rgba(63,180,255,.6);
+    white-space: nowrap;
+  }
+  #core-label b { font-size: 26px; letter-spacing: 1px; text-shadow: 0 0 14px #8fe0ff; }
+  #core-label span { display: block; font-size: 11px; letter-spacing: 2px; color: #8fd8ff; margin-top: 4px; }
+  @keyframes boxpulse {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(1.18); }
+  }
+
+  /* Title */
+  #title { position: fixed; left: 24px; top: 20px; z-index: 30; pointer-events: none; }
+  #title h1 { font-size: 20px; font-weight: 700; letter-spacing: 1px; text-shadow: 0 0 14px rgba(63,180,255,.9); }
+  #title p { font-size: 12px; color: #7fb8d8; margin-top: 4px; }
+
+  /* Menu panel */
+  #panel {
+    position: fixed; right: 24px; top: 24px; bottom: 24px;
+    width: min(360px, calc(100% - 48px));
+    background: rgba(4, 14, 30, .9);
+    border: 1px solid rgba(63,180,255,.7); border-radius: 14px;
+    box-shadow: 0 0 30px rgba(63,180,255,.45);
+    padding: 24px; overflow-y: auto; z-index: 40;
+    transform: translateX(120%); transition: transform .35s ease;
+  }
+  #panel.open { transform: translateX(0); }
+  #panel .k { font-size: 11px; letter-spacing: 2px; color: #8fd8ff; text-transform: uppercase; }
+  #panel h2 { font-size: 24px; margin: 8px 0 10px; text-shadow: 0 0 12px rgba(63,180,255,.8); }
+  #panel p { font-size: 14px; color: #a9cfe6; line-height: 1.55; }
+  #panel .chip {
+    display: inline-block; margin: 14px 0 6px; font-size: 11px; letter-spacing: 1px;
+    padding: 5px 10px; border-radius: 99px; border: 1px solid #ffb13b; color: #ffd38a;
+  }
+  #panel .note { font-size: 12px; color: #6a8aa6; margin-top: 16px; line-height: 1.5; }
+  #close {
+    position: absolute; right: 14px; top: 14px; width: 32px; height: 32px;
+    border-radius: 8px; border: 1px solid rgba(63,180,255,.6); background: transparent;
+    color: #cfe9ff; cursor: pointer; font-size: 16px;
+  }
+
+  @media (max-width: 700px) {
+    #core-box { width: 92vw; height: 36vh; }
+    #panel { left: 12px; right: 12px; top: auto; bottom: 12px; width: auto; max-height: 55%; }
+    #title { left: 14px; top: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #cloud, .tile, #core-box { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="field">
+  <div id="cloud">
+    <svg id="wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+  </div>
+</div>
+
+<div id="core-box" role="button" tabindex="0" aria-label="About BlackBerry Core">
+  <canvas id="net"></canvas>
+  <div id="core-label">
+    <b>BlackBerry Core</b>
+    <span>CENTRAL CLOUD · PROTOTYPE</span>
+  </div>
+</div>
+
+<div id="title">
+  <h1>BlackBerry Core</h1>
+  <p>Tap any tile to open a menu · Local prototype</p>
+</div>
+
+<aside id="panel" aria-live="polite">
+  <button id="close" aria-label="Close">✕</button>
+  <div class="k" id="p-group">Menu</div>
+  <h2 id="p-name">Menu</h2>
+  <p id="p-desc"></p>
+  <span class="chip" id="p-status">Not connected</span>
+  <p class="note" id="p-note"></p>
+</aside>
+
+<script>
+(function () {
+  // Each tile is a different menu. Status is honest: nothing is connected yet.
+  // Format: [name, group, description, status]
+  var RAW = [
+    ["Sign in", "Accounts", "Log in to your Core account with email and password.", "Planned · 0.1"],
+    ["Create account", "Accounts", "Set up the founder account and its security settings.", "Planned · 0.1"],
+    ["Sessions", "Accounts", "See where you are signed in and end any session.", "Planned · 0.1"],
+    ["Password recovery", "Accounts", "Reset your password by email.", "Planned · 0.1"],
+    ["Account settings", "Accounts", "Name, email, and sign-in preferences.", "Planned · 0.1"],
+    ["Preferences", "Accounts", "Language, units, and default behaviour across all three products.", "Planned · 0.4"],
+    ["Two-factor sign-in", "Accounts", "Add a second step to sign-in.", "Planned · 0.8"],
+    ["Trusted devices", "Accounts", "Devices that skip extra checks on sign-in.", "Planned · 0.8"],
+    ["Login history", "Accounts", "A list of recent sign-ins with dates and places.", "Planned · 0.8"],
+    ["Account recovery codes", "Accounts", "One-time codes for getting back into your account.", "Planned · 0.8"],
+    ["Account deletion", "Accounts", "Remove your account and its data permanently.", "Planned · 0.8"],
+    ["Guest access", "Accounts", "Limited access for people who visit your home.", "Planned · 1.0"],
+
+    ["Devices", "Devices", "All devices registered to Core.", "Planned · 0.3"],
+    ["Register device", "Devices", "Add a new VOICE or HOME device to your account.", "Planned · 0.3"],
+    ["Device status", "Devices", "Whether each device is connected and when it was last seen.", "Planned · 0.3"],
+    ["Device permissions", "Devices", "Decide what each device is allowed to read and do.", "Planned · 0.3"],
+    ["Revoke access", "Devices", "Disconnect a device immediately.", "Planned · 0.1"],
+    ["Device sync", "Devices", "Keep device settings the same across products.", "Planned · 0.4"],
+    ["Device firmware", "Devices", "Check whether each device runs the latest version.", "Planned · 0.3"],
+    ["Device logs", "Devices", "Recent events from one device, with secrets removed.", "Planned · 0.3"],
+    ["Device groups", "Devices", "Organise devices into sets such as Upstairs.", "Planned · 0.3"],
+    ["Device health", "Devices", "Signal, battery, and error summary for each device.", "Planned · 0.3"],
+    ["Pairing codes", "Devices", "Short codes used to connect a new device safely.", "Planned · 0.3"],
+    ["Offline alerts", "Devices", "Tell you when a device has been silent too long.", "Planned · 0.4"],
+
+    ["Assistant requests", "Assistant", "Requests sent from VOICE to Core, with timestamps.", "Planned · 0.2"],
+    ["Assistant replies", "Assistant", "Replies returned to VOICE from the AI service.", "Planned · 0.2"],
+    ["Conversation history", "Assistant", "Past conversations, stored with your permission.", "Planned · 0.2"],
+    ["Context memory", "Assistant", "What the assistant remembers between sessions, and how to clear it.", "Planned · 0.2"],
+    ["AI provider", "Assistant", "Choose which AI service Core uses. Pricing and API access must be verified first.", "Needs approval"],
+    ["Provider keys", "Assistant", "Secret keys kept on the server, never in the browser.", "Needs approval"],
+    ["Usage monitor", "Assistant", "How much the AI service is used against your limits.", "Planned · 0.2"],
+    ["Speech settings", "Assistant", "Choose how spoken replies sound.", "Planned · 0.5"],
+    ["Wake phrase", "Assistant", "Research into the BlackBerry wake phrase on the Passport.", "Research · 0.6"],
+    ["Spoken replies", "Assistant", "Turn audio replies on or off.", "Planned · 0.5"],
+    ["Reply length", "Assistant", "Short or detailed answers.", "Planned · 0.2"],
+    ["Quick commands", "Assistant", "Shortcuts for the commands you use most.", "Planned · 0.2"],
+    ["Safety filters", "Assistant", "What the assistant will and will not discuss.", "Planned · 0.2"],
+    ["Prompt presets", "Assistant", "Saved instructions for different kinds of help.", "Planned · 0.2"],
+
+    ["Voice profiles", "Voice", "Your voice settings for spoken replies.", "Planned · 0.5"],
+    ["Voice recordings", "Voice", "Recordings you have supplied, and where they are stored.", "Planned · 0.5"],
+    ["Delete voice data", "Voice", "Remove recordings and any derived voice models.", "Planned · 0.5"],
+    ["Microphone test", "Voice", "Check that the microphone works on your device.", "Planned · 0.6"],
+    ["Voice speed", "Voice", "How fast the assistant speaks.", "Planned · 0.5"],
+    ["Pronunciation", "Voice", "Correct how names and words are said.", "Planned · 0.5"],
+    ["Voice model status", "Voice", "Whether your custom voice is trained and tested.", "Planned · 0.5"],
+
+    ["Consent log", "Privacy", "A record of what you agreed to and when.", "Planned · 0.8"],
+    ["Privacy center", "Privacy", "What is stored, where, and how to delete it.", "Planned · 0.8"],
+    ["Data export", "Privacy", "Download a copy of your data.", "Planned · 0.8"],
+    ["Backups", "Privacy", "Automatic backups of Core's database.", "Planned · 0.8"],
+    ["Data retention", "Privacy", "How long each kind of data is kept.", "Planned · 0.8"],
+    ["Sharing settings", "Privacy", "Who else can see what you choose to share.", "Planned · 0.8"],
+    ["Deletion requests", "Privacy", "Track a request to delete your data.", "Planned · 0.8"],
+
+    ["Notifications", "Core", "Which alerts reach you, and where.", "Planned · 0.4"],
+    ["Settings sync", "Core", "Synchronise settings between VOICE and HOME.", "Planned · 0.4"],
+    ["Configuration", "Core", "Global settings for the Core service.", "Planned · 0.1"],
+    ["Environment", "Core", "Development, test, and live environments.", "Planned · 0.1"],
+    ["Feature flags", "Core", "Turn unfinished features on or off safely.", "Planned · 0.4"],
+    ["Rate limits", "Core", "Protection against too many requests.", "Planned · 0.8"],
+    ["API endpoints", "Core", "The list of services Core offers to VOICE and HOME.", "Planned · 0.1"],
+    ["Home bridge", "Core", "Connection between Core and HOME, read-only first.", "Planned · 0.3"],
+    ["Passport link", "Core", "Connection between Core and the BlackBerry Passport.", "Planned · 0.2"],
+
+    ["Auth providers", "Firebase", "Sign-in methods offered by Firebase Authentication.", "Planned · 0.1"],
+    ["Database", "Firebase", "Cloud Firestore collections and their contents.", "Planned · 0.1"],
+    ["Security rules", "Firebase", "Who may read and write each part of the database.", "Planned · 0.1"],
+    ["App Check", "Firebase", "Checks that requests come from your real apps.", "Planned · 0.8"],
+    ["Cloud functions", "Firebase", "Server-side code. Requires the Blaze plan, so it needs approval.", "Needs approval"],
+    ["Email templates", "Firebase", "Messages sent for password reset and verification.", "Planned · 0.1"],
+    ["Hosting", "Firebase", "Where the web pages of Core are published.", "Planned · 0.1"],
+    ["Spark quota", "Firebase", "How much of the free plan has been used.", "Planned · 0.1"],
+    ["Emulator", "Firebase", "Test Firebase on your Mac before going live.", "Planned · 0.1"],
+
+    ["Error log", "Monitor", "Errors from all three products, with secrets removed.", "Planned · 0.1"],
+    ["Audit log", "Monitor", "Who changed what, and when.", "Planned · 0.8"],
+    ["Health check", "Monitor", "Whether each Core service is responding.", "Planned · 0.1"],
+    ["Version info", "Monitor", "Current Core version and build date.", "Planned · 0.1"],
+    ["Uptime", "Monitor", "How often Core has been available.", "Planned · 0.8"],
+    ["Latency", "Monitor", "How quickly Core answers requests.", "Planned · 0.8"],
+    ["Crash reports", "Monitor", "Problems in the apps, with details removed.", "Planned · 0.8"],
+    ["Cost estimate", "Monitor", "What the project would cost on paid plans.", "Planned · 0.1"],
+    ["Alerts", "Monitor", "Messages when something needs attention.", "Planned · 0.8"],
+
+    ["Milestones", "Project", "Progress through 0.1 to 1.0.", "In progress · 0.1"],
+    ["Changelog", "Project", "Every change, by version.", "In progress · 0.1"],
+    ["Roadmap", "Project", "What comes next and what needs your approval.", "In progress · 0.1"],
+    ["Documentation", "Project", "Architecture, API, and compatibility notes.", "In progress · 0.1"],
+    ["Architecture", "Project", "How Core, VOICE and HOME fit together.", "In progress · 0.1"],
+    ["Test results", "Project", "What has been tested, on which device.", "Planned · 0.2"],
+    ["Compatibility", "Project", "What works on the BlackBerry Passport browser.", "Planned · 0.2"],
+    ["Decisions", "Project", "Choices the founder has approved.", "In progress · 0.1"],
+    ["Risks", "Project", "Known risks and how they are handled.", "In progress · 0.1"],
+    ["Team", "Project", "Who has access to the project and in what role.", "Planned · 0.8"],
+    ["Support", "Project", "How to report a problem.", "Planned · 1.0"],
+
+    ["Theme", "Look", "Colour and brightness for the interface.", "Planned · 0.4"],
+    ["Language", "Look", "Interface language.", "Planned · 1.0"],
+    ["Keyboard", "Look", "Shortcuts for navigating Core.", "Planned · 0.4"],
+    ["Tile density", "Look", "How crowded the tile field looks.", "Planned · 0.4"],
+    ["Glow strength", "Look", "How bright the tiles and wires glow.", "Planned · 0.4"],
+    ["Motion", "Look", "How much the screen moves.", "Planned · 0.4"],
+    ["High contrast", "Look", "Stronger colours for easier reading.", "Planned · 0.4"],
+    ["Font size", "Look", "Text size across the interface.", "Planned · 0.4"],
+    ["About Core", "Look", "What Core is and how it fits with VOICE and HOME.", "Available"]
+  ];
+
+  var COLOURS = ["blue", "cyan", "pink", "violet"];
+  var panel = document.getElementById("panel");
+
+  // Seeded random so the layout is the same on every visit
+  var seed = 20261202;
+  function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+
+  var MENUS = RAW.map(function (r) { return { name: r[0], group: r[1], desc: r[2], status: r[3] }; });
+  var cloud = document.getElementById("cloud");
+  var wires = document.getElementById("wires");
+  var positions = [];
+
+  // Scatter one tile per menu. Tiles near the centre are skipped so the box stays clear.
+  for (var i = 0; i < MENUS.length; i++) {
+    var x, y;
+    var tries = 0;
+    do {
+      x = 4 + rnd() * 92;
+      y = 4 + rnd() * 92;
+      tries++;
+    } while (Math.abs(x - 50) < 16 && Math.abs(y - 50) < 20 && tries < 20);
+
+    var s = 0.55 + rnd() * 0.8;
+    var depth = rnd();
+    var o = 0.45 + depth * 0.55;
+    positions.push({ x: x, y: y });
+
+    var t = document.createElement("button");
+    t.className = "tile " + COLOURS[Math.floor(rnd() * COLOURS.length)];
+    t.style.left = x + "%";
+    t.style.top = y + "%";
+    t.style.setProperty("--s", s.toFixed(2));
+    t.style.setProperty("--r", (rnd() * 40 - 20).toFixed(1) + "deg");
+    t.style.setProperty("--o", o.toFixed(2));
+    t.style.setProperty("--d", (2 + rnd() * 4).toFixed(1) + "s");
+    t.style.setProperty("--dl", (-rnd() * 6).toFixed(1) + "s");
+    t.style.zIndex = Math.floor(depth * 10);
+    t.setAttribute("aria-label", MENUS[i].name);
+    t.setAttribute("title", MENUS[i].name);
+    t.setAttribute("data-i", i);
+    cloud.appendChild(t);
+  }
+
+  // Wires between each tile and its two nearest neighbours
+  var ns = "http://www.w3.org/2000/svg";
+  for (var a = 0; a < positions.length; a++) {
+    var near = [];
+    for (var b = 0; b < positions.length; b++) {
+      if (a === b) continue;
+      var dx = positions[a].x - positions[b].x, dy = positions[a].y - positions[b].y;
+      near.push({ b: b, d: dx * dx + dy * dy });
+    }
+    near.sort(function (p, q) { return p.d - q.d; });
+    for (var k = 0; k < 2; k++) {
+      var line = document.createElementNS(ns, "line");
+      line.setAttribute("x1", positions[a].x);
+      line.setAttribute("y1", positions[a].y);
+      line.setAttribute("x2", positions[near[k].b].x);
+      line.setAttribute("y2", positions[near[k].b].y);
+      line.setAttribute("vector-effect", "non-scaling-stroke");
+      wires.appendChild(line);
+    }
+  }
+
+  // Panel
+  function openPanel(group, name, desc, status, note) {
+    document.getElementById("p-group").textContent = group;
+    document.getElementById("p-name").textContent = name;
+    document.getElementById("p-desc").textContent = desc;
+    var chip = document.getElementById("p-status");
+    chip.textContent = status;
+    var ok = status === "Available";
+    chip.style.borderColor = ok ? "#5dffb0" : "#ffb13b";
+    chip.style.color = ok ? "#b9ffd9" : "#ffd38a";
+    document.getElementById("p-note").textContent = note;
+    panel.className = "open";
+  }
+  function openMenu(idx) {
+    var m = MENUS[idx];
+    openPanel(m.group, m.name, m.desc, m.status,
+      m.status === "Available"
+        ? "This menu is ready to use."
+        : "This menu is not connected yet. It becomes active when its milestone is built and approved.");
+  }
+
+  cloud.addEventListener("click", function (e) {
+    var t = e.target;
+    while (t && t !== cloud && !(t.getAttribute && t.getAttribute("data-i"))) { t = t.parentNode; }
+    if (t && t !== cloud) openMenu(Number(t.getAttribute("data-i")));
+  });
+
+  var box = document.getElementById("core-box");
+  function openCore() {
+    openPanel("Core", "BlackBerry Core",
+      "The central cloud platform. It connects accounts, devices, the assistant and HOME. Every tile around this box is one of its menus.",
+      "Prototype", "Nothing here is connected to Firebase yet. This screen is a local prototype.");
+  }
+  box.addEventListener("click", openCore);
+  box.addEventListener("keydown", function (e) { if (e.key === "Enter") openCore(); });
+
+  document.getElementById("close").onclick = function () { panel.className = ""; };
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") panel.className = ""; });
+
+  // Live network inside the box: points drift and connect to a hub at the bottom centre
+  var canvas = document.getElementById("net");
+  var ctx = canvas.getContext("2d");
+  var pts = [];
+  var W = 0, H = 0, dpr = 1;
+
+  function resize() {
+    dpr = window.devicePixelRatio || 1;
+    W = canvas.clientWidth; H = canvas.clientHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function seedPoints() {
+    pts = [];
+    for (var p = 0; p < 170; p++) {
+      pts.push({
+        x: Math.random() * W, y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 0.25, vy: (Math.random() - 0.5) * 0.25,
+        r: 0.8 + Math.random() * 1.6, ph: Math.random() * 6.28
+      });
+    }
+  }
+  resize(); seedPoints();
+  window.addEventListener("resize", function () { resize(); seedPoints(); });
+
+  function frame(t) {
+    ctx.clearRect(0, 0, W, H);
+    var hubX = W / 2, hubY = H * 0.92;
+
+    for (var q = 0; q < pts.length; q++) {
+      var p = pts[q];
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0 || p.x > W) p.vx *= -1;
+      if (p.y < 0 || p.y > H) p.vy *= -1;
+
+      // Faint wire to hub
+      var alpha = 0.08 + 0.12 * (0.5 + 0.5 * Math.sin(t / 900 + p.ph));
+      ctx.strokeStyle = "rgba(143,224,255," + alpha.toFixed(3) + ")";
+      ctx.lineWidth = 0.6;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.quadraticCurveTo((p.x + hubX) / 2, p.y - 20, hubX, hubY);
+      ctx.stroke();
+
+      // Glowing node
+      var glow = 0.6 + 0.4 * Math.sin(t / 500 + p.ph);
+      ctx.fillStyle = "rgba(200,240,255," + glow.toFixed(3) + ")";
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, 6.2832);
+      ctx.fill();
+    }
+
+    // Hub glow
+    var g = ctx.createRadialGradient(hubX, hubY, 0, hubX, hubY, 40);
+    g.addColorStop(0, "rgba(180,240,255,.9)");
+    g.addColorStop(1, "rgba(63,180,255,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(hubX, hubY, 40, 0, 6.2832);
+    ctx.fill();
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
