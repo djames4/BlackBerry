@@ -1,3 +1,4 @@
+// BlackBerry security rules v0.2.0
 rules_version = '2';
 
 service cloud.firestore {

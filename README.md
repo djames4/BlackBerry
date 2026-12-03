@@ -23,3 +23,5 @@ Live site (after setup): https://djames4.github.io/BlackBerry/
 ## Status
 
 This is a prototype. Accounts and sync are real once Firebase is set up. Voice input and real device control are not built yet.
+
+Versions and changes are listed in CHANGELOG.md. Current: Home 0.3.1, Voice 0.3.0, Core 0.1.1, rules 0.2.0.
