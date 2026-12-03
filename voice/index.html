@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BLACKBERRY VOICE</title>
+<style>
+  /* Plain CSS only, no variables or flexbox gap, for BB10 WebKit compatibility */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { font-family: Helvetica, Arial, sans-serif; background: #05080d; color: #e8eef6; }
+  #screen {
+    width: 100%;
+    max-width: 560px;
+    height: 100%;
+    margin: 0 auto;
+    background: #0a1019;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  /* Header */
+  .head { padding: 14px 16px 6px 16px; border-bottom: 1px solid #1a2636; }
+  .brand { font-size: 13px; letter-spacing: 2px; font-weight: bold; }
+  .brand span { color: #5ee7ff; }
+  .status { font-size: 11px; color: #7f8ea3; letter-spacing: 1px; margin-top: 3px; }
+  .dot {
+    display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: #34d399; margin-right: 6px;
+  }
+
+  /* Live-tile style grid (own design, not BlackBerry's) */
+  .tiles { padding: 12px; }
+  .tiles table { width: 100%; border-collapse: separate; border-spacing: 8px 8px; table-layout: fixed; }
+  .tiles td { height: 66px; }
+  .tile {
+    display: block; width: 100%; height: 100%; border: none; color: #fff;
+    font-size: 13px; text-align: left; padding: 9px 10px; cursor: pointer;
+    border-radius: 6px; font-family: inherit; vertical-align: top;
+  }
+  .tile .ti { font-size: 15px; display: block; margin-bottom: 4px; }
+  .tile:active { opacity: .8; }
+  .t1 { background: #1d7fa6; }
+  .t2 { background: #2f5fd9; }
+  .t3 { background: #14906f; }
+  .t4 { background: #5b4fc4; }
+  .t5 { background: #b76a12; }
+  .t6 { background: #8a1d3f; }
+
+  /* Conversation */
+  .log { flex: 1; overflow-y: auto; padding: 10px 14px; -webkit-overflow-scrolling: touch; }
+  .msg { margin-bottom: 12px; font-size: 15px; line-height: 1.4; }
+  .msg.me { text-align: right; }
+  .msg .bubble {
+    display: inline-block; max-width: 85%; padding: 9px 12px; border-radius: 10px; text-align: left;
+  }
+  .msg.me .bubble { background: #1b3560; color: #e8eef6; }
+  .msg.va .bubble { background: #13202f; border: 1px solid #1f3146; color: #e8eef6; }
+  .msg.sys .bubble { color: #7f8ea3; font-size: 12px; background: none; padding: 0; }
+  .who { font-size: 10px; letter-spacing: 1px; color: #5ee7ff; margin-bottom: 3px; }
+
+  /* Microphone */
+  .mic { text-align: center; padding: 6px 0 2px 0; border-top: 1px solid #1a2636; }
+  .mic-btn {
+    width: 74px; height: 74px; border-radius: 50%; border: 2px solid #5ee7ff;
+    background: #0d1a28; color: #5ee7ff; font-size: 26px; cursor: pointer; font-family: inherit;
+  }
+  .mic-btn:active { background: #15293e; }
+  .mic-label { font-size: 12px; color: #7f8ea3; margin-top: 4px; }
+
+  /* Input */
+  .input-row { padding: 8px 12px 12px 12px; }
+  .input-row table { width: 100%; border-collapse: collapse; }
+  .input-row td { vertical-align: middle; }
+  .input-row input {
+    width: 100%; background: #0d1a28; border: 1px solid #1f3146; color: #e8eef6;
+    font-size: 16px; padding: 11px 12px; border-radius: 8px; font-family: inherit; outline: none;
+  }
+  .input-row input:focus { border-color: #5ee7ff; }
+  .send {
+    background: #1f4f8f; border: none; color: #fff; padding: 11px 14px;
+    border-radius: 8px; font-size: 14px; cursor: pointer; font-family: inherit;
+  }
+  .foot { text-align: center; font-size: 10px; color: #4d5b70; padding-bottom: 8px; letter-spacing: .5px; }
+</style>
+</head>
+<body>
+<div id="screen">
+
+  <div class="head">
+    <div class="brand">BLACK<span>BERRY</span> VOICE</div>
+    <div class="status"><span class="dot"></span>DEMO · NOT CONNECTED TO CORE</div>
+  </div>
+
+  <div class="tiles">
+    <table>
+      <tr>
+        <td><button class="tile t1" data-cmd="time"><span class="ti">◷</span>Time</button></td>
+        <td><button class="tile t2" data-cmd="home status"><span class="ti">⌂</span>Home</button></td>
+        <td><button class="tile t3" data-cmd="lights"><span class="ti">☼</span>Lights</button></td>
+      </tr>
+      <tr>
+        <td><button class="tile t4" data-cmd="notes"><span class="ti">✎</span>Notes</button></td>
+        <td><button class="tile t5" data-cmd="reminders"><span class="ti">◉</span>Reminders</button></td>
+        <td><button class="tile t6" data-cmd="help"><span class="ti">?</span>Help</button></td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="log" id="log"></div>
+
+  <div class="mic">
+    <button class="mic-btn" id="mic" aria-label="Tap to talk">●</button>
+    <div class="mic-label">Tap to talk · voice input arrives in milestone 0.6</div>
+  </div>
+
+  <div class="input-row">
+    <table>
+      <tr>
+        <td style="width:100%; padding-right:8px"><input type="text" id="cmd" placeholder="Type a command" autocomplete="off" autocapitalize="off" spellcheck="false"></td>
+        <td><button class="send" id="send">Send</button></td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="foot">SIMULATED RESPONSES · PERSONAL DATA STAYS ON THIS DEVICE</div>
+</div>
+
+<script>
+(function () {
+  var KEY = "blackberry-voice-v1";
+  var store = { notes: [], reminders: [], lightsOn: true };
+
+  // Load saved state (wrapped: storage may be unavailable on some older browsers)
+  try {
+    var saved = JSON.parse(window.localStorage.getItem(KEY));
+    if (saved) {
+      store.notes = saved.notes || [];
+      store.reminders = saved.reminders || [];
+      store.lightsOn = saved.lightsOn !== false;
+    }
+  } catch (e) {}
+
+  function persist() {
+    try { window.localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {}
+  }
+
+  var log = document.getElementById("log");
+  var input = document.getElementById("cmd");
+
+  function addMsg(kind, text, who) {
+    var wrap = document.createElement("div");
+    wrap.className = "msg " + kind;
+    if (kind === "va") {
+      var w = document.createElement("div");
+      w.className = "who";
+      w.appendChild(document.createTextNode(who || "VOICE"));
+      wrap.appendChild(w);
+    }
+    var b = document.createElement("span");
+    b.className = "bubble";
+    b.appendChild(document.createTextNode(text));
+    wrap.appendChild(b);
+    log.appendChild(wrap);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+
+  function respond(raw) {
+    var text = raw.replace(/^\s+|\s+$/g, "");
+    var t = text.toLowerCase();
+    var now = new Date();
+
+    if (t.indexOf("help") !== -1 || t.indexOf("what can you do") !== -1) {
+      return "I can tell the time and date, check demo home status, switch demo lights, " +
+        "save notes and reminders, and chat about these commands. Type 'help' any time.";
+    }
+    if (/^(hi|hello|hey)\b/.test(t)) {
+      return "Hello. How can I help?";
+    }
+    if (t.indexOf("time") !== -1) {
+      return "It is " + now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ".";
+    }
+    if (t.indexOf("date") !== -1 || t.indexOf("day") !== -1) {
+      return "Today is " + now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" }) + ".";
+    }
+    if (t.indexOf("home") !== -1 || t.indexOf("status") !== -1) {
+      return "Demo status: at home, the security panel is not connected, and " +
+        (store.lightsOn ? "the living room lights are on." : "the living room lights are off.") +
+        " These are simulated values.";
+    }
+    if (/light/.test(t)) {
+      if (/\boff\b/.test(t)) { store.lightsOn = false; persist(); return "Demo living room lights are now off."; }
+      if (/\bon\b/.test(t)) { store.lightsOn = true; persist(); return "Demo living room lights are now on."; }
+      return "Demo living room lights are " + (store.lightsOn ? "on" : "off") + ".";
+    }
+    if (/^note\b/.test(t)) {
+      var note = text.replace(/^note:?\s*/i, "");
+      if (!note) return "What should the note say?";
+      store.notes.push(note); persist();
+      return "Saved note " + store.notes.length + ": " + note;
+    }
+    if (t === "notes" || t.indexOf("show notes") !== -1) {
+      if (!store.notes.length) return "You have no notes yet. Try: note buy milk";
+      return "Your notes: " + store.notes.map(function (n, i) { return (i + 1) + ". " + n; }).join(" ");
+    }
+    if (/^remind/.test(t)) {
+      var r = text.replace(/^remind( me)?( to)?:?\s*/i, "");
+      if (!r) return "What should I remind you about?";
+      store.reminders.push(r); persist();
+      return "Reminder saved: " + r + ". Reminders won't alert you until a later milestone.";
+    }
+    if (t === "reminders" || t.indexOf("show reminders") !== -1) {
+      if (!store.reminders.length) return "You have no reminders.";
+      return "Your reminders: " + store.reminders.map(function (r, i) { return (i + 1) + ". " + r; }).join(" ");
+    }
+    if (t.indexOf("weather") !== -1) {
+      return "Live weather isn't connected yet, so I can't check conditions in this demo.";
+    }
+    return "I can't answer general questions yet. Full AI conversation goes through CORE in a later milestone. " +
+      "Type 'help' to see what works now.";
+  }
+
+  function send() {
+    var text = input.value.replace(/^\s+|\s+$/g, "");
+    if (!text) return;
+    addMsg("me", text, "YOU");
+    addMsg("va", respond(text));
+    input.value = "";
+    input.focus();
+  }
+
+  document.getElementById("send").addEventListener("click", send);
+  input.addEventListener("keydown", function (e) {
+    var key = e.keyCode || e.which;
+    if (key === 13) { send(); if (e.preventDefault) e.preventDefault(); }
+  });
+
+  // Live tiles insert a command and run it
+  var tiles = document.getElementById("screen").getElementsByTagName("button");
+  for (var i = 0; i < tiles.length; i++) {
+    if (tiles[i].getAttribute("data-cmd")) {
+      tiles[i].onclick = (function (cmd) {
+        return function () {
+          addMsg("me", cmd, "YOU");
+          addMsg("va", respond(cmd));
+        };
+      })(tiles[i].getAttribute("data-cmd"));
+    }
+  }
+
+  // Microphone: voice input is not built yet, so say so honestly
+  document.getElementById("mic").onclick = function () {
+    addMsg("sys", "Voice input is planned for milestone 0.6. Type your command below for now.");
+  };
+
+  addMsg("va", "Hi, I'm BLACKBERRY VOICE. This is a demo. Type a command or tap a tile.");
+})();
+</script>
+</body>
+</html>

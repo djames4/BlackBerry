@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BlackBerry Home</title>
+<style>
+  :root {
+    --bg: #070a10; --panel: #0d131c; --panel-2: #121b27; --line: #1d2a3a;
+    --text: #e8eef6; --muted: #7f8ea3; --cyan: #5ee7ff; --blue: #2f7cff;
+    --ok: #34d399; --warn: #fbbf24; --bad: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; }
+
+  aside { width: 240px; background: var(--panel); border-right: 1px solid var(--line); padding: 28px 18px; display: flex; flex-direction: column; flex-shrink: 0; }
+  .logo { display: flex; align-items: center; gap: 12px; margin-bottom: 34px; }
+  .logo svg { width: 40px; height: 34px; flex-shrink: 0; }
+  .logo b { display: block; font-size: 14px; letter-spacing: 2.5px; }
+  .logo small { display: block; font-size: 10px; letter-spacing: 2px; color: var(--muted); margin-top: 3px; }
+  nav button, nav a {
+    display: flex; align-items: center; gap: 12px; width: 100%; background: none; border: none;
+    color: var(--muted); font-size: 15px; padding: 13px 14px; border-radius: 12px; cursor: pointer;
+    margin-bottom: 4px; text-align: left; text-decoration: none;
+  }
+  nav button:hover, nav a:hover { color: var(--text); background: var(--panel-2); }
+  nav button.active { color: var(--text); background: var(--panel-2); box-shadow: inset 3px 0 0 var(--cyan); }
+  nav .ic { width: 20px; text-align: center; }
+  .side-foot { margin-top: auto; font-size: 11px; letter-spacing: 1.5px; color: var(--muted); }
+  .side-foot .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); margin-right: 8px; }
+
+  main { flex: 1; padding: 28px 36px; min-width: 0; overflow-y: auto; }
+  .top { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-bottom: 22px; }
+  .pill { border: 1px solid var(--line); background: var(--panel); border-radius: 99px; padding: 9px 16px; font-size: 13px; display: flex; align-items: center; gap: 10px; }
+  .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+  .eyebrow { font-size: 11px; letter-spacing: 2.5px; color: var(--muted); text-transform: uppercase; }
+  h1 { font-size: 34px; font-weight: 700; margin: 6px 0 6px; }
+  h2 { font-size: 18px; font-weight: 700; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 14px; line-height: 1.5; }
+
+  .card { background: linear-gradient(160deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 18px; padding: 22px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 22px 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; }
+  .stack { display: flex; flex-direction: column; gap: 18px; margin-top: 18px; }
+  .stat .label { color: var(--muted); font-size: 13px; }
+  .stat .value { font-size: 24px; font-weight: 700; margin: 6px 0 2px; }
+  .stat .note { color: var(--muted); font-size: 12px; }
+
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: none; }
+  .row .t { font-size: 15px; font-weight: 600; }
+  .row .d { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .ctrl { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+  .sw { position: relative; width: 48px; height: 28px; display: inline-block; flex-shrink: 0; }
+  .sw input { opacity: 0; width: 0; height: 0; }
+  .sw span { position: absolute; inset: 0; background: #1f2a3a; border-radius: 28px; cursor: pointer; transition: .2s; }
+  .sw span::before { content: ""; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+  .sw input:checked + span { background: var(--blue); }
+  .sw input:checked + span::before { transform: translateX(20px); }
+
+  input[type=range] { width: 120px; accent-color: var(--cyan); }
+  input[type=text], input[type=time], select {
+    background: var(--panel-2); border: 1px solid var(--line); color: var(--text); border-radius: 10px;
+    padding: 10px 12px; font-size: 14px; font-family: inherit; outline: none;
+  }
+  input[type=text]:focus, select:focus, input[type=time]:focus { border-color: var(--cyan); }
+  .form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 18px; }
+  .form input[type=text] { flex: 1; min-width: 160px; }
+
+  .btn { background: var(--panel-2); border: 1px solid var(--line); color: var(--text); padding: 10px 16px; border-radius: 10px; cursor: pointer; font-size: 14px; font-family: inherit; }
+  .btn:hover { border-color: var(--cyan); }
+  .btn.primary { background: #1a3a66; border-color: #2c5a9a; }
+  .btn.danger { color: var(--bad); }
+  .btn.on { border-color: var(--ok); color: var(--ok); }
+  .btn.small { padding: 6px 10px; font-size: 12px; }
+
+  .badge { font-size: 11px; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); letter-spacing: .5px; }
+  .badge.ok { color: var(--ok); border-color: rgba(52,211,153,.5); }
+  .badge.warn { color: var(--warn); border-color: rgba(251,191,36,.5); }
+  .badge.bad { color: var(--bad); border-color: rgba(248,113,113,.5); }
+
+  .log-item { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .log-item:last-child { border-bottom: none; }
+  .log-item .when { color: var(--muted); white-space: nowrap; }
+  .empty { color: var(--muted); font-size: 13px; padding: 10px 0; }
+  .note-box { font-size: 13px; color: var(--muted); line-height: 1.6; background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 16px; }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* First-run install and setup pages */
+  body.onboarding aside, body.onboarding main { display: none; }
+  #onboard { display: none; }
+  body.onboarding #onboard { display: flex; flex: 1; align-items: center; justify-content: center; padding: 28px; min-height: 100vh; }
+  .ob-card { width: min(640px, 100%); background: linear-gradient(160deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 22px; padding: 36px; }
+  .ob-card h1 { font-size: 30px; margin: 8px 0 10px; }
+  .ob-card h2 { font-size: 22px; margin: 8px 0 8px; }
+  .ob-card p { color: var(--muted); font-size: 14px; line-height: 1.6; margin-top: 8px; }
+  .ob-card ul { margin: 12px 0 0 18px; color: var(--muted); font-size: 14px; line-height: 1.8; }
+  .dots { display: flex; gap: 8px; margin: 14px 0 22px; }
+  .dotstep { width: 36px; height: 4px; border-radius: 4px; background: var(--line); }
+  .dotstep.on { background: var(--cyan); }
+  .chk { display: flex; gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--line); align-items: flex-start; }
+  .chk:last-child { border-bottom: none; }
+  .chk .mark { font-size: 18px; width: 22px; text-align: center; flex-shrink: 0; }
+  .chk .ok { color: var(--ok); }
+  .chk .bad { color: var(--bad); }
+  .chk b { font-size: 14px; }
+  .chk span { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; line-height: 1.5; }
+  .ob-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+  .btn[disabled] { opacity: .4; cursor: default; }
+  .ob-card input[type=text], input[type=password] {
+    width: 100%; background: var(--panel-2); border: 1px solid var(--line); color: var(--text);
+    border-radius: 10px; padding: 12px 14px; font-size: 15px; font-family: inherit; outline: none; margin-top: 12px;
+  }
+  .ob-card input:focus, input[type=password]:focus { border-color: var(--cyan); }
+
+  @media (max-width: 900px) {
+    body { flex-direction: column; }
+    aside { width: 100%; flex-direction: row; overflow-x: auto; align-items: center; padding: 12px; }
+    .logo, .side-foot { display: none; }
+    nav { display: flex; gap: 4px; }
+    nav button, nav a { width: auto; white-space: nowrap; margin: 0; }
+    main { padding: 20px 16px; }
+    .grid4, .grid2 { grid-template-columns: 1fr; }
+    h1 { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+
+<aside>
+  <div class="logo">
+    <svg viewBox="0 0 48 40" fill="none" stroke="#5ee7ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M8 36 V20 L24 8 L40 20 V36"/><path d="M16 36 V26 Q24 18 32 26 V36"/><path d="M4 20 Q24 -2 44 20"/>
+    </svg>
+    <div><b>BLACKBERRY</b><small>HOME</small></div>
+  </div>
+  <nav>
+    <button class="active" data-view="overview"><span class="ic">⌂</span>Overview</button>
+    <button data-view="rooms"><span class="ic">▭</span>Rooms</button>
+    <button data-view="devices"><span class="ic">▦</span>Devices</button>
+    <button data-view="scenes"><span class="ic">✦</span>Scenes</button>
+    <button data-view="automations"><span class="ic">↗</span>Automations</button>
+    <button data-view="security"><span class="ic">◈</span>Security</button>
+    <button data-view="account"><span class="ic">◌</span>Account</button>
+    <button data-view="settings"><span class="ic">⚙</span>Settings</button>
+    <a href="../voice/index.html"><span class="ic">◉</span>BLACKBERRY AI</a>
+  </nav>
+  <div class="side-foot"><span class="dot"></span>LOCAL · v0.2.0<br><span style="letter-spacing:.5px">Saved on this Mac</span></div>
+</aside>
+
+<main>
+  <div class="top">
+    <div class="pill"><span class="dot"></span><span id="pill">Saved on this device</span></div>
+  </div>
+
+  <section class="view active" id="v-overview"><div id="c-overview"></div></section>
+  <section class="view" id="v-rooms"><div id="c-rooms"></div></section>
+  <section class="view" id="v-devices"><div id="c-devices"></div></section>
+  <section class="view" id="v-scenes"><div id="c-scenes"></div></section>
+  <section class="view" id="v-automations"><div id="c-automations"></div></section>
+  <section class="view" id="v-security"><div id="c-security"></div></section>
+  <section class="view" id="v-account"><div id="c-account"></div></section>
+  <section class="view" id="v-settings"><div id="c-settings"></div></section>
+</main>
+<div id="onboard"></div>
+
+<script>
+  // BlackBerry Home cloud settings (public web keys; security comes from the Firestore rules)
+  window.BB_FIREBASE = {
+    apiKey: "AIzaSyAh8T8Y7dGrtdOMMRQRO37Xxnp7gKodIMY",
+    projectId: "blackberry-21f9b"
+  };
+</script>
+<script>
+(function () {
+  "use strict";
+
+  var KEY = "blackberry-home-app-v2";
+  var TYPES = { light: "Light", switch: "Switch", thermostat: "Thermostat", lock: "Lock" };
+  var current = "overview";
+
+  // ---------- Data ----------
+  function uid() { return Math.random().toString(36).slice(2, 10); }
+
+  function defaults() {
+    var living = uid(), kitchen = uid(), bedroom = uid(), office = uid();
+    var lLight = uid(), kLight = uid(), bLight = uid(), thermo = uid(), door = uid();
+    return {
+      rooms: [
+        { id: living, name: "Living room" }, { id: kitchen, name: "Kitchen" },
+        { id: bedroom, name: "Bedroom" }, { id: office, name: "Office" }
+      ],
+      devices: [
+        { id: lLight, name: "Living room lights", type: "light", room: living, on: true, brightness: 80 },
+        { id: kLight, name: "Kitchen lights", type: "light", room: kitchen, on: false, brightness: 100 },
+        { id: bLight, name: "Bedroom lights", type: "light", room: bedroom, on: false, brightness: 60 },
+        { id: thermo, name: "Thermostat", type: "thermostat", room: living, on: true, target: 21 },
+        { id: door, name: "Front door lock", type: "lock", room: "", locked: true }
+      ],
+      scenes: [
+        { id: uid(), name: "Evening", actions: [
+          { deviceId: lLight, props: { on: true, brightness: 60 } },
+          { deviceId: kLight, props: { on: false } },
+          { deviceId: bLight, props: { on: false } }
+        ] },
+        { id: uid(), name: "Everything off", actions: [
+          { deviceId: lLight, props: { on: false } },
+          { deviceId: kLight, props: { on: false } },
+          { deviceId: bLight, props: { on: false } }
+        ] }
+      ],
+      automations: [],
+      alarm: "disarmed",
+      alarmChangedAt: null,
+      log: []
+    };
+  }
+
+  var S = load();
+
+  function load() {
+    try {
+      var s = JSON.parse(localStorage.getItem(KEY));
+      if (s && s.devices && s.rooms && s.scenes && s.automations) return s;
+    } catch (e) {}
+    return defaults();
+  }
+  function saveLocal() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); }
+    catch (e) { setStatus("Could not save on this device"); }
+  }
+  function save() {
+    S.updatedAt = Date.now();
+    saveLocal();
+    if (AUTH) scheduleSync();
+    else setStatus("Saved on this Mac " + clock(new Date()));
+  }
+  function setStatus(text) {
+    var p = document.getElementById("pill");
+    if (p) p.textContent = text;
+  }
+  function log(text) {
+    S.log.unshift({ t: Date.now(), text: text });
+    if (S.log.length > 60) S.log.length = 60;
+  }
+
+  // ---------- Helpers ----------
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function clock(d) { return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+  function byId(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
+  function roomName(id) { var r = byId(S.rooms, id); return r ? r.name : "No room"; }
+  function ago(t) {
+    var s = Math.round((Date.now() - t) / 1000);
+    if (s < 60) return "just now";
+    if (s < 3600) return Math.round(s / 60) + " min ago";
+    if (s < 86400) return Math.round(s / 3600) + " h ago";
+    return new Date(t).toLocaleDateString([], { month: "short", day: "numeric" });
+  }
+  function describe(d) {
+    if (d.type === "light") return d.on ? "On · " + d.brightness + "%" : "Off";
+    if (d.type === "switch") return d.on ? "On" : "Off";
+    if (d.type === "lock") return d.locked ? "Locked" : "Unlocked";
+    if (d.type === "thermostat") return (d.on ? "Heating to " : "Heating off · ") + d.target + "°C";
+    return "";
+  }
+
+  // ---------- Device controls ----------
+  function control(d) {
+    var id = esc(d.id);
+    if (d.type === "lock") {
+      return '<button class="btn small ' + (d.locked ? "" : "danger") + '" data-act="lock" data-id="' + id + '">' +
+        (d.locked ? "Locked" : "Unlocked") + "</button>";
+    }
+    if (d.type === "thermostat") {
+      return '<button class="btn small" data-act="temp-down" data-id="' + id + '">−</button>' +
+        '<b style="min-width:52px;text-align:center">' + d.target + "°</b>" +
+        '<button class="btn small" data-act="temp-up" data-id="' + id + '">+</button>' +
+        '<label class="sw"><input type="checkbox" data-chg="on" data-id="' + id + '"' + (d.on ? " checked" : "") + '><span></span></label>';
+    }
+    var sw = '<label class="sw"><input type="checkbox" data-chg="on" data-id="' + id + '"' + (d.on ? " checked" : "") + '><span></span></label>';
+    if (d.type === "light" && d.on) {
+      return '<input type="range" min="5" max="100" value="' + d.brightness + '" data-slide="' + id + '">' + sw;
+    }
+    return sw;
+  }
+  function row(title, desc, ctrl) {
+    return '<div class="row"><div><div class="t">' + esc(title) + '</div><div class="d">' + esc(desc) +
+      '</div></div><div class="ctrl">' + ctrl + "</div></div>";
+  }
+
+  // ---------- Views ----------
+  function renderOverview() {
+    var lights = S.devices.filter(function (d) { return d.type === "light"; });
+    var lightsOn = lights.filter(function (d) { return d.on; }).length;
+    var th = S.devices.filter(function (d) { return d.type === "thermostat"; })[0];
+    var enabledAutos = S.automations.filter(function (a) { return a.enabled; });
+
+    var next = null, nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+    enabledAutos.forEach(function (a) {
+      var parts = a.time.split(":"), m = Number(parts[0]) * 60 + Number(parts[1]);
+      var diff = (m - nowMin + 1440) % 1440;
+      if (!next || diff < next.diff) next = { a: a, diff: diff };
+    });
+
+    var quick = S.devices.filter(function (d) { return d.type !== "thermostat"; }).slice(0, 5);
+    var recent = S.log.slice(0, 6);
+    var h = new Date().getHours();
+
+    document.getElementById("c-overview").innerHTML =
+      '<div class="eyebrow">Your home</div>' +
+      "<h1>" + (h < 12 ? "Good morning." : h < 18 ? "Good afternoon." : "Good evening.") + "</h1>" +
+      '<div class="sub">' + S.devices.length + " devices in " + S.rooms.length + " rooms. Everything here is saved on this Mac.</div>" +
+      '<div class="grid4">' +
+        stat("Lights on", lightsOn + " of " + lights.length, "Living, kitchen and bedroom") +
+        stat("Heating", th ? th.target + "°C" : "None", th ? (th.on ? "Target temperature" : "Heating off") : "Add a thermostat") +
+        stat("Alarm record", label(S.alarm), S.alarmChangedAt ? "Changed " + ago(S.alarmChangedAt) : "Not set yet") +
+        stat("Automations", enabledAutos.length + " on", next ? "Next " + clock(timeFromDiff(next.diff)) + " · " + esc(next.a.name) : "None scheduled") +
+      "</div>" +
+      '<div class="grid2">' +
+        '<div class="card"><h2>Quick controls</h2><div class="sub" style="margin-bottom:8px">Changes take effect immediately.</div>' +
+          (quick.length ? quick.map(function (d) { return row(d.name, roomName(d.room) + " · " + describe(d), control(d)); }).join("") : '<div class="empty">Add devices to see them here.</div>') +
+        "</div>" +
+        '<div class="card"><h2>Recent activity</h2><div class="sub" style="margin-bottom:8px">Latest changes in this app.</div>' +
+          (recent.length ? recent.map(function (l) { return '<div class="log-item"><span>' + esc(l.text) + '</span><span class="when">' + ago(l.t) + "</span></div>"; }).join("") : '<div class="empty">Nothing yet. Try turning a light on.</div>') +
+        "</div>" +
+      "</div>";
+  }
+  function stat(label, value, note) {
+    return '<div class="card stat"><div class="label">' + esc(label) + '</div><div class="value">' + esc(value) + '</div><div class="note">' + esc(note) + "</div></div>";
+  }
+  function timeFromDiff(diff) {
+    var d = new Date(); d.setMinutes(d.getMinutes() + diff); return d;
+  }
+  function label(a) { return a === "off" ? "Disarmed" : a === "home" ? "Armed home" : "Armed away"; }
+
+  function renderRooms() {
+    var list = S.rooms.map(function (r) {
+      var n = S.devices.filter(function (d) { return d.room === r.id; }).length;
+      return row(r.name, n + (n === 1 ? " device" : " devices"),
+        '<button class="btn small danger" data-act="del-room" data-id="' + esc(r.id) + '">Delete</button>');
+    }).join("");
+    document.getElementById("c-rooms").innerHTML =
+      '<div class="eyebrow">Your home</div><h1>Rooms</h1>' +
+      '<div class="sub" style="margin-bottom:18px">Devices in a deleted room stay in your list with no room.</div>' +
+      '<div class="card"><div class="form"><input type="text" id="new-room" placeholder="Room name, for example Garage" maxlength="40">' +
+        '<button class="btn primary" data-act="add-room">Add room</button></div>' +
+        (list || '<div class="empty">No rooms yet.</div>') + "</div>";
+  }
+
+  function renderDevices() {
+    var roomOptions = S.rooms.map(function (r) { return '<option value="' + esc(r.id) + '">' + esc(r.name) + "</option>"; }).join("");
+    var typeOptions = Object.keys(TYPES).map(function (k) { return '<option value="' + k + '">' + TYPES[k] + "</option>"; }).join("");
+    var list = S.devices.map(function (d) {
+      return row(d.name, TYPES[d.type] + " · " + roomName(d.room) + " · " + describe(d),
+        control(d) + '<button class="btn small danger" data-act="del-device" data-id="' + esc(d.id) + '">Remove</button>');
+    }).join("");
+    document.getElementById("c-devices").innerHTML =
+      '<div class="eyebrow">Your home</div><h1>Devices</h1>' +
+      '<div class="note-box">These devices exist in BlackBerry Home and you control them here. Locks are never changed by scenes or automations. The Qolsys alarm panel is not connected yet, so it does not appear here.</div>' +
+      '<div class="card"><div class="form">' +
+        '<input type="text" id="new-dev" placeholder="Device name, for example Hallway lights" maxlength="40">' +
+        '<select id="new-type">' + typeOptions + "</select>" +
+        '<select id="new-room-dev"><option value="">No room</option>' + roomOptions + "</select>" +
+        '<button class="btn primary" data-act="add-device">Add device</button></div>' +
+        (list || '<div class="empty">No devices yet. Add your first one above.</div>') +
+      "</div>";
+  }
+
+  function renderScenes() {
+    var list = S.scenes.map(function (s) {
+      return row(s.name, s.actions.length + " setting(s)",
+        '<button class="btn small primary" data-act="run-scene" data-id="' + esc(s.id) + '">Run</button>' +
+        '<button class="btn small danger" data-act="del-scene" data-id="' + esc(s.id) + '">Delete</button>');
+    }).join("");
+    document.getElementById("c-scenes").innerHTML =
+      '<div class="eyebrow">Your home</div><h1>Scenes</h1>' +
+      '<div class="sub" style="margin-bottom:18px">A scene sets several devices at once. Save the current state, or create one and edit it later by saving again.</div>' +
+      '<div class="card"><div class="form">' +
+        '<input type="text" id="new-scene" placeholder="Scene name, for example Movie night" maxlength="40">' +
+        '<button class="btn primary" data-act="save-scene">Save current state as scene</button></div>' +
+        (list || '<div class="empty">No scenes yet.</div>') +
+      "</div>";
+  }
+
+  function renderAutomations() {
+    var sceneOptions = S.scenes.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name) + "</option>"; }).join("");
+    var list = S.automations.map(function (a) {
+      var sc = byId(S.scenes, a.sceneId);
+      return '<div class="row"><div><div class="t">' + esc(a.name) + '</div><div class="d">Every day at ' + esc(a.time) +
+        " · runs " + esc(sc ? sc.name : "a deleted scene") + (a.lastRun ? " · last ran " + esc(a.lastRun) : " · not run yet") +
+        '</div></div><div class="ctrl"><label class="sw"><input type="checkbox" data-chg="auto" data-id="' + esc(a.id) + '"' +
+        (a.enabled ? " checked" : "") + '><span></span></label><button class="btn small danger" data-act="del-auto" data-id="' +
+        esc(a.id) + '">Delete</button></div></div>';
+    }).join("");
+    document.getElementById("c-automations").innerHTML =
+      '<div class="eyebrow">Your home</div><h1>Automations</h1>' +
+      '<div class="note-box">Automations run at the set time, once per day, while this BlackBerry Home page is open in a browser. Opening the page after a missed time does not run it. Locks are never changed.</div>' +
+      '<div class="card"><div class="form">' +
+        '<input type="text" id="new-auto" placeholder="Name, for example Lights out" maxlength="40">' +
+        '<input type="time" id="new-time" value="22:00">' +
+        '<select id="new-scene-auto">' + (sceneOptions || '<option value="">Create a scene first</option>') + "</select>" +
+        '<button class="btn primary" data-act="add-auto">Add automation</button></div>' +
+        (list || '<div class="empty">No automations yet.</div>') +
+      "</div>";
+  }
+
+  function renderSecurity() {
+    var states = ["disarmed", "home", "away"];
+    var btns = states.map(function (s) {
+      return '<button class="btn ' + (S.alarm === s ? "on" : "") + '" data-act="alarm" data-id="' + s + '">' + label(s) + "</button>";
+    }).join(" ");
+    var recent = S.log.filter(function (l) { return /alarm|lock/i.test(l.text); }).slice(0, 8);
+    document.getElementById("c-security").innerHTML =
+      '<div class="eyebrow">Your home</div><h1>Security</h1>' +
+      '<div class="note-box"><b style="color:var(--text)">This records your alarm state here. It does not arm or disarm your Qolsys panel.</b><br>' +
+      "Read-only connection to the Qolsys IQ Panel is not built yet. It needs your alarm company's approval and a tested gateway first. Your panel keeps working exactly as before.</div>" +
+      '<div class="grid2">' +
+        '<div class="card"><h2>Recorded alarm state</h2><div class="sub" style="margin:6px 0 16px">Current: <b style="color:var(--text)">' + label(S.alarm) + "</b>" +
+          (S.alarmChangedAt ? " · " + ago(S.alarmChangedAt) : "") + "</div>" +
+          '<div class="form" style="margin:0">' + btns + "</div></div>" +
+        '<div class="card"><h2>Locks</h2><div class="sub" style="margin:6px 0 10px">Lock records you keep in this app.</div>' +
+          (S.devices.filter(function (d) { return d.type === "lock"; }).map(function (d) {
+            return row(d.name, describe(d), control(d));
+          }).join("") || '<div class="empty">No lock records. Add one under Devices.</div>') +
+        "</div>" +
+      "</div>" +
+      '<div class="card" style="margin-top:18px"><h2>Security activity</h2>' +
+        (recent.length ? recent.map(function (l) { return '<div class="log-item"><span>' + esc(l.text) + '</span><span class="when">' + ago(l.t) + "</span></div>"; }).join("") : '<div class="empty">No alarm or lock changes yet.</div>') +
+      "</div>";
+  }
+
+  function renderSettings() {
+    document.getElementById("c-settings").innerHTML =
+      '<div class="eyebrow">Your system</div><h1>Settings</h1>' +
+      '<div class="sub" style="margin-bottom:18px">Everything is stored in this browser on this Mac.</div>' +
+      '<div class="card">' +
+        row("Back up everything", "Download a file with all rooms, devices, scenes, automations and activity.", '<button class="btn primary" data-act="export">Download backup</button>') +
+        row("Restore from backup", "Replace current data with a backup file you downloaded earlier.", '<label class="btn" style="cursor:pointer">Choose file<input type="file" accept="application/json,.json" data-chg="import" style="display:none"></label>') +
+        row("Reset", "Erase everything and restore the starter rooms and devices.", '<button class="btn danger" data-act="reset">Reset</button>') +
+        row("Setup", "Show the install and setup pages again", '<button class="btn" data-act="rerun-setup">Run setup</button>') +
+        row("Version", "BlackBerry Home 0.3.0 · Cloud setup", '<span class="badge">CLOUD</span>') +
+      "</div>";
+  }
+
+  // ---------- Cloud: Firebase Auth + Firestore through plain REST calls ----------
+  var AUTH = null, syncTimer = null, acctMsg = "";
+  try { AUTH = JSON.parse(localStorage.getItem("blackberry-home-auth")); } catch (e) { AUTH = null; }
+
+  function cfg() { return window.BB_FIREBASE || {}; }
+  function isConfigured() {
+    var c = cfg();
+    return !!(c.apiKey && c.projectId && c.apiKey.indexOf("PASTE_") !== 0 && c.projectId.indexOf("PASTE_") !== 0);
+  }
+
+  // One small helper for every network call, so it stays easy to port to the Passport later
+  function call(method, url, body, headers, cb) {
+    var x = new XMLHttpRequest();
+    x.open(method, url, true);
+    var h = headers || {};
+    if (!h["Content-Type"]) h["Content-Type"] = "application/json";
+    for (var k in h) { if (h.hasOwnProperty(k)) x.setRequestHeader(k, h[k]); }
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      var data = null;
+      try { data = JSON.parse(x.responseText); } catch (e) { data = null; }
+      if (x.status >= 200 && x.status < 300) cb(null, data, x.status);
+      else cb((data && data.error && data.error.message) || ("Connection problem (" + x.status + ")"), data, x.status);
+    };
+    x.send(body == null ? null : (typeof body === "string" ? body : JSON.stringify(body)));
+  }
+
+  function identity(op, body, cb) {
+    call("POST", "https://identitytoolkit.googleapis.com/v1/" + op + "?key=" + encodeURIComponent(cfg().apiKey), body, null, cb);
+  }
+  function keepSession(d) {
+    AUTH = { idToken: d.idToken, refreshToken: d.refreshToken, uid: d.localId, email: d.email,
+      expiresAt: Date.now() + (Number(d.expiresIn) || 3600) * 1000 - 60000 };
+    try { localStorage.setItem("blackberry-home-auth", JSON.stringify(AUTH)); } catch (e) {}
+  }
+  function endSession() {
+    AUTH = null;
+    try { localStorage.removeItem("blackberry-home-auth"); } catch (e) {}
+  }
+
+  // Get a valid ID token, refreshing it when it has expired
+  function freshToken(cb) {
+    if (!AUTH) return cb("Not signed in");
+    if (Date.now() < AUTH.expiresAt) return cb(null, AUTH.idToken);
+    call("POST", "https://securetoken.googleapis.com/v1/token?key=" + encodeURIComponent(cfg().apiKey),
+      "grant_type=refresh_token&refresh_token=" + encodeURIComponent(AUTH.refreshToken),
+      { "Content-Type": "application/x-www-form-urlencoded" },
+      function (err, d) {
+        if (err || !d) { endSession(); return cb("Your sign-in has expired. Please sign in again."); }
+        AUTH.idToken = d.id_token; AUTH.refreshToken = d.refresh_token; AUTH.uid = d.user_id;
+        AUTH.expiresAt = Date.now() + (Number(d.expires_in) || 3600) * 1000 - 60000;
+        try { localStorage.setItem("blackberry-home-auth", JSON.stringify(AUTH)); } catch (e) {}
+        cb(null, AUTH.idToken);
+      });
+  }
+
+  function docUrl() {
+    return "https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(cfg().projectId) +
+      "/databases/(default)/documents/users/" + encodeURIComponent(AUTH.uid);
+  }
+  function cloudRead(cb) {
+    freshToken(function (err, token) {
+      if (err) return cb(err);
+      call("GET", docUrl(), null, { Authorization: "Bearer " + token }, function (e, d, status) {
+        if (status === 404) return cb(null, null);
+        if (e) return cb(e);
+        var raw = d && d.fields && d.fields.data && d.fields.data.stringValue;
+        try { cb(null, raw ? JSON.parse(raw) : null); } catch (x) { cb("Your cloud copy could not be read"); }
+      });
+    });
+  }
+  function cloudWrite(cb) {
+    freshToken(function (err, token) {
+      if (err) return cb(err);
+      var body = { fields: {
+        data: { stringValue: JSON.stringify(S) },
+        updatedAt: { integerValue: String(S.updatedAt || Date.now()) }
+      } };
+      call("PATCH", docUrl(), body, { Authorization: "Bearer " + token }, function (e) { cb(e || null); });
+    });
+  }
+
+  function scheduleSync() {
+    if (!AUTH) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(pushNow, 1500);
+  }
+  function pushNow() {
+    if (!AUTH) return;
+    setStatus("Saving to cloud…");
+    cloudWrite(function (err) {
+      setStatus(err ? "Cloud save failed: " + err : "Saved to cloud " + clock(new Date()));
+    });
+  }
+  // Keep whichever copy is newer: the cloud copy or this device's copy
+  function syncNow() {
+    if (!AUTH) return;
+    setStatus("Syncing…");
+    cloudRead(function (err, cloud) {
+      if (err) return setStatus("Sync failed: " + err);
+      if (!cloud) return pushNow();
+      if ((cloud.updatedAt || 0) > (S.updatedAt || 0)) {
+        S = cloud; saveLocal(); setStatus("Loaded from cloud " + clock(new Date())); render();
+      } else {
+        pushNow();
+      }
+    });
+  }
+
+  function friendly(e) {
+    var map = {
+      EMAIL_EXISTS: "That email already has an account. Try signing in.",
+      INVALID_PASSWORD: "Wrong password.",
+      INVALID_LOGIN_CREDENTIALS: "Email or password is wrong.",
+      EMAIL_NOT_FOUND: "No account uses that email.",
+      INVALID_EMAIL: "That email address does not look right.",
+      WEAK_PASSWORD: "Use a password with at least 6 characters.",
+      TOO_MANY_ATTEMPTS_TRY_LATER: "Too many tries. Wait a few minutes and try again."
+    };
+    var key = String(e).split(" ")[0].split(":")[0];
+    return map[key] || ("Could not finish that: " + e);
+  }
+
+  document.body.addEventListener("click", function (e) {
+    var el = e.target.closest && e.target.closest("[data-acct]");
+    if (!el) return;
+    var act = el.getAttribute("data-acct");
+    var email = (document.getElementById("acct-email") || { value: "" }).value.replace(/^\s+|\s+$/g, "");
+    var pass = (document.getElementById("acct-pass") || { value: "" }).value;
+
+    if (act === "signin" || act === "signup") {
+      if (!isConfigured()) { acctMsg = "Cloud is not set up yet. See SETUP.md."; return render(); }
+      if (!email || !pass) { acctMsg = "Enter your email and password."; return render(); }
+      acctMsg = act === "signin" ? "Signing in…" : "Creating your account…";
+      render();
+      identity(act === "signin" ? "accounts:signInWithPassword" : "accounts:signUp",
+        { email: email, password: pass, returnSecureToken: true },
+        function (err, d) {
+          if (err || !d) { acctMsg = friendly(err); return render(); }
+          keepSession(d);
+          if (act === "signup") {
+            S = defaults(); S.updatedAt = Date.now(); saveLocal();   // new accounts start fresh
+            acctMsg = "Account created. Your starter setup is now in the cloud.";
+            pushNow();
+          } else {
+            acctMsg = "Signed in as " + email + ".";
+            syncNow();
+          }
+          render();
+        });
+    }
+    else if (act === "forgot") {
+      if (!isConfigured()) { acctMsg = "Cloud is not set up yet. See SETUP.md."; return render(); }
+      if (!email) { acctMsg = "Type your email first, then tap Forgot password."; return render(); }
+      identity("accounts:sendOobCode", { requestType: "PASSWORD_RESET", email: email }, function (err) {
+        acctMsg = err ? friendly(err) : "If that email has an account, a reset link is on its way.";
+        render();
+      });
+    }
+    else if (act === "signout") {
+      endSession(); acctMsg = "Signed out. Your data stays on this Mac."; setStatus("Saved on this Mac"); render();
+    }
+    else if (act === "sync") {
+      acctMsg = ""; syncNow();
+    }
+    else if (act === "reset-all") {
+      if (!window.confirm("Replace this account's data everywhere with the starter setup?")) return;
+      S = defaults(); S.updatedAt = Date.now(); saveLocal(); pushNow();
+      acctMsg = "Starter setup restored."; render();
+    }
+  });
+
+  function renderAccount() {
+    var body;
+    if (!isConfigured()) {
+      body = '<div class="note-box"><b style="color:var(--text)">Cloud accounts are not set up yet.</b><br>' +
+        "Follow SETUP.md, then paste your Firebase keys into config.js. Until then, everything saves on this Mac only.</div>";
+    } else if (AUTH) {
+      body = '<div class="card">' +
+        row("Signed in", AUTH.email, '<span class="badge ok">CLOUD</span>') +
+        row("Sync now", "Get the newest copy, or save this one to the cloud.", '<button class="btn primary" data-acct="sync">Sync now</button>') +
+        row("Sign out", "Your data stays in the cloud. This Mac keeps its copy.", '<button class="btn" data-acct="signout">Sign out</button>') +
+        row("Start fresh", "Replace this account's data everywhere with the starter setup.", '<button class="btn danger" data-acct="reset-all">Start fresh</button>') +
+        "</div>";
+    } else {
+      body = '<div class="card"><div class="form">' +
+        '<input type="text" id="acct-email" placeholder="Email" autocomplete="email">' +
+        '<input type="password" id="acct-pass" placeholder="Password (6+ characters)" autocomplete="current-password">' +
+        "</div>" +
+        '<div class="form" style="margin-bottom:0">' +
+        '<button class="btn primary" data-acct="signin">Sign in</button>' +
+        '<button class="btn" data-acct="signup">Create account</button>' +
+        '<button class="btn" data-acct="forgot">Forgot password</button></div>' +
+        '<div class="sub" style="margin-top:12px">Creating an account starts you with the starter setup.</div></div>';
+    }
+    document.getElementById("c-account").innerHTML =
+      '<div class="eyebrow">Your account</div><h1>Account</h1>' +
+      '<div class="sub" style="margin-bottom:18px">One account keeps your home in sync. Your data is private to your account.</div>' +
+      (acctMsg ? '<div class="note-box">' + esc(acctMsg) + "</div>" : "") + body;
+  }
+
+  var RENDER = {
+    overview: renderOverview, rooms: renderRooms, devices: renderDevices, scenes: renderScenes,
+    automations: renderAutomations, security: renderSecurity, account: renderAccount, settings: renderSettings
+  };
+
+  function show(view) {
+    current = view;
+    var btns = document.querySelectorAll("nav button");
+    for (var i = 0; i < btns.length; i++) btns[i].className = btns[i].getAttribute("data-view") === view ? "active" : "";
+    var secs = document.querySelectorAll(".view");
+    for (var j = 0; j < secs.length; j++) secs[j].className = secs[j].id === "v-" + view ? "view active" : "view";
+    RENDER[view]();
+    window.scrollTo(0, 0);
+  }
+  function render() {
+    if (inOnboard) return renderOnboard();
+    RENDER[current]();
+  }
+
+  // ---------- First-run install and setup pages ----------
+  var SETUP = { setupDone: false, homeName: "" };
+  try { SETUP = JSON.parse(localStorage.getItem("blackberry-home-setup")) || SETUP; } catch (e) {}
+  var inOnboard = false, obStep = "install", obChecks = null;
+  var OB_STEPS = ["install", "connect", "account", "home"];
+
+  function saveSetup() {
+    try { localStorage.setItem("blackberry-home-setup", JSON.stringify(SETUP)); } catch (e) {}
+  }
+  function startOnboard() {
+    inOnboard = true; obStep = "install";
+    document.body.className = "onboarding";
+    renderOnboard();
+  }
+  function finishOnboard() {
+    inOnboard = false;
+    SETUP.setupDone = true; saveSetup();
+    document.body.className = "";
+    if (SETUP.homeName) { S.homeName = SETUP.homeName; save(); }
+    show("overview");
+    tickAutomations();
+    if (AUTH) syncNow();
+  }
+
+  // Real checks against BlackBerry Core (Firebase). No data is written.
+  function runChecks() {
+    obChecks = [];
+    var c = cfg();
+    var configured = { name: "Firebase settings are filled in", ok: isConfigured(),
+      help: "Open the file in TextEdit and check that apiKey and projectId are present." };
+    obChecks.push(configured);
+    if (!configured.ok) return renderOnboard();
+
+    var reach = { name: "BlackBerry Core is reachable", ok: false,
+      help: "Could not reach Firebase. Check your internet connection and try again." };
+    var mail = { name: "Email sign-in is turned on", ok: false,
+      help: "In the Firebase console, go to Authentication > Sign-in method, and turn on Email/Password." };
+    obChecks.push(reach, mail);
+    renderOnboard();
+
+    call("GET", "https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(c.projectId) +
+      "/databases/(default)/documents", null, null, function (err, d, status) {
+      reach.ok = !!status && status > 0;
+      renderOnboard();
+      identity("accounts:signInWithPassword",
+        { email: "setup-check@example.com", password: "not-a-real-password", returnSecureToken: true },
+        function (e2, d2, s2) {
+          var m = String(e2 || "");
+          mail.ok = /EMAIL_NOT_FOUND|INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|INVALID_EMAIL/.test(m);
+          renderOnboard();
+        });
+    });
+  }
+  function checksPassed() {
+    if (!obChecks) return false;
+    for (var i = 0; i < obChecks.length; i++) if (!obChecks[i].ok) return false;
+    return true;
+  }
+  function goStep(step) {
+    obStep = step;
+    if (step === "connect") runChecks();
+    else renderOnboard();
+  }
+
+  function renderOnboard() {
+    var el = document.getElementById("onboard");
+    var idx = OB_STEPS.indexOf(obStep);
+    var dots = OB_STEPS.map(function (s, i) { return '<span class="dotstep' + (i <= idx ? " on" : "") + '"></span>'; }).join("");
+    var body = "";
+
+    if (obStep === "install") {
+      body = '<div class="eyebrow">Install</div><h1>BlackBerry Home</h1>' +
+        "<p>BlackBerry Home is your home dashboard. It keeps your home in your BlackBerry Core account, so the same setup is available on every device you sign in on.</p>" +
+        "<p><b style=\"color:var(--text)\">Keep it handy on your Mac:</b></p>" +
+        "<ul><li>Firefox: press ⌘D to bookmark this page.</li>" +
+        "<li>Safari: choose File > Add to Dock to open it like an app.</li></ul>" +
+        '<div class="ob-actions"><button class="btn primary" data-ob="next">Continue to setup</button></div>';
+    }
+    else if (obStep === "connect") {
+      var rows = "";
+      if (!obChecks) rows = '<p>Checking…</p>';
+      else rows = obChecks.map(function (c) {
+        return '<div class="chk"><div class="mark ' + (c.ok ? "ok" : "bad") + '">' + (c.ok ? "✓" : "✕") + "</div><div><b>" +
+          esc(c.name) + "</b>" + (c.ok ? "" : "<span>" + esc(c.help) + "</span>") + "</div></div>";
+      }).join("");
+      body = '<div class="eyebrow">Step 2</div><h2>Connect to BlackBerry Core</h2>' +
+        "<p>BlackBerry Core is the cloud behind your accounts. These checks only read settings. They don't change anything.</p>" +
+        '<div style="margin-top:14px">' + rows + "</div>" +
+        '<div class="ob-actions">' +
+          '<button class="btn" data-ob="back">Back</button>' +
+          '<button class="btn" data-ob="check">Check again</button>' +
+          '<button class="btn primary"' + (checksPassed() ? "" : " disabled") + ' data-ob="next">Continue</button>' +
+          '<button class="btn" data-ob="offline">Use on this Mac only</button>' +
+        "</div>";
+    }
+    else if (obStep === "account") {
+      if (AUTH) {
+        body = '<div class="eyebrow">Step 3</div><h2>Signed in</h2><p>You are signed in as ' + esc(AUTH.email) + ".</p>" +
+          '<div class="ob-actions"><button class="btn" data-ob="back">Back</button><button class="btn primary" data-ob="next">Continue</button></div>';
+      } else {
+        body = '<div class="eyebrow">Step 3</div><h2>Create your account</h2>' +
+          "<p>Use an email and a password of at least 6 characters. You can sign in with the same details on any device.</p>" +
+          (acctMsg ? '<div class="note-box" style="margin-top:14px">' + esc(acctMsg) + "</div>" : "") +
+          '<input type="text" id="acct-email" placeholder="Email" autocomplete="email">' +
+          '<input type="password" id="acct-pass" placeholder="Password" autocomplete="current-password">' +
+          '<div class="ob-actions">' +
+            '<button class="btn" data-ob="back">Back</button>' +
+            '<button class="btn primary" data-acct="signup">Create account</button>' +
+            '<button class="btn" data-acct="signin">Sign in</button>' +
+            '<button class="btn" data-ob="next">Skip for now</button>' +
+          "</div>";
+      }
+    }
+    else if (obStep === "home") {
+      body = '<div class="eyebrow">Step 4</div><h2>Name your home</h2>' +
+        "<p>Your starter rooms and devices are ready. You can change everything later.</p>" +
+        '<input type="text" id="ob-home" placeholder="For example, Hadley House" maxlength="40" value="' + esc(SETUP.homeName || "My Home") + '">' +
+        '<div class="ob-actions"><button class="btn" data-ob="back">Back</button><button class="btn primary" data-ob="finish">Finish setup</button></div>';
+    }
+
+    el.innerHTML = '<div class="ob-card"><div class="dots">' + dots + "</div>" + body + "</div>";
+  }
+
+  document.body.addEventListener("click", function (e) {
+    var el = e.target.closest && e.target.closest("[data-ob]");
+    if (!el) return;
+    var a = el.getAttribute("data-ob");
+    var idx = OB_STEPS.indexOf(obStep);
+    if (a === "next") goStep(OB_STEPS[Math.min(idx + 1, OB_STEPS.length - 1)]);
+    else if (a === "back") goStep(OB_STEPS[Math.max(idx - 1, 0)]);
+    else if (a === "check") runChecks();
+    else if (a === "offline") { AUTH = null; goStep("home"); }
+    else if (a === "finish") {
+      var name = (document.getElementById("ob-home") || { value: "" }).value.replace(/^\s+|\s+$/g, "");
+      SETUP.homeName = name || "My Home";
+      finishOnboard();
+    }
+  });
+
+  // ---------- Scenes and automations ----------
+  function runScene(sc) {
+    sc.actions.forEach(function (a) {
+      var d = byId(S.devices, a.deviceId);
+      if (!d || d.type === "lock") return;
+      Object.keys(a.props).forEach(function (k) { d[k] = a.props[k]; });
+    });
+    log("Scene “" + sc.name + "” ran");
+  }
+  function captureScene(name) {
+    var actions = [];
+    S.devices.forEach(function (d) {
+      if (d.type === "light") actions.push({ deviceId: d.id, props: { on: d.on, brightness: d.brightness } });
+      else if (d.type === "switch") actions.push({ deviceId: d.id, props: { on: d.on } });
+      else if (d.type === "thermostat") actions.push({ deviceId: d.id, props: { on: d.on, target: d.target } });
+    });
+    return { id: uid(), name: name, actions: actions };
+  }
+
+  function tickAutomations() {
+    var now = new Date(), hm = clock(now), today = now.toDateString(), changed = false;
+    S.automations.forEach(function (a) {
+      if (a.enabled && a.time === hm && a.lastRun !== today) {
+        var sc = byId(S.scenes, a.sceneId);
+        if (sc) { runScene(sc); log("Automation “" + a.name + "” ran"); }
+        a.lastRun = today;
+        changed = true;
+      }
+    });
+    if (changed) { save(); render(); }
+  }
+
+  // ---------- Events ----------
+  function val(id) { var el = document.getElementById(id); return el ? el.value.replace(/^\s+|\s+$/g, "") : ""; }
+
+  document.body.addEventListener("click", function (e) {
+    var nav = e.target.closest("nav button");
+    if (nav) { show(nav.getAttribute("data-view")); return; }
+
+    var el = e.target.closest("[data-act]");
+    if (!el) return;
+    var act = el.getAttribute("data-act"), id = el.getAttribute("data-id");
+    var d = id ? byId(S.devices, id) : null;
+
+    if (act === "add-room") {
+      var rn = val("new-room"); if (!rn) return;
+      S.rooms.push({ id: uid(), name: rn }); log("Room added: " + rn);
+    }
+    else if (act === "del-room") {
+      var room = byId(S.rooms, id);
+      S.devices.forEach(function (x) { if (x.room === id) x.room = ""; });
+      S.rooms = S.rooms.filter(function (r) { return r.id !== id; });
+      if (room) log("Room deleted: " + room.name);
+    }
+    else if (act === "add-device") {
+      var dn = val("new-dev"); if (!dn) return;
+      var type = val("new-type");
+      var nd = { id: uid(), name: dn, type: type, room: val("new-room-dev"), on: false, brightness: 100, target: 21, locked: true };
+      S.devices.push(nd); log("Device added: " + dn);
+    }
+    else if (act === "del-device") {
+      if (d) { S.devices = S.devices.filter(function (x) { return x.id !== id; }); log("Device removed: " + d.name); }
+    }
+    else if (act === "lock" && d) {
+      d.locked = !d.locked; log(d.name + (d.locked ? " locked" : " unlocked"));
+    }
+    else if (act === "temp-up" && d) {
+      d.target = Math.min(28, d.target + 0.5); log("Thermostat set to " + d.target + "°C");
+    }
+    else if (act === "temp-down" && d) {
+      d.target = Math.max(10, d.target - 0.5); log("Thermostat set to " + d.target + "°C");
+    }
+    else if (act === "save-scene") {
+      var sn = val("new-scene"); if (!sn) return;
+      S.scenes.push(captureScene(sn)); log("Scene saved: " + sn);
+    }
+    else if (act === "run-scene") {
+      var sc = byId(S.scenes, id); if (sc) runScene(sc);
+    }
+    else if (act === "del-scene") {
+      var dsc = byId(S.scenes, id);
+      S.scenes = S.scenes.filter(function (s) { return s.id !== id; });
+      if (dsc) log("Scene deleted: " + dsc.name);
+    }
+    else if (act === "add-auto") {
+      var an = val("new-auto"), at = val("new-time"), as = val("new-scene-auto");
+      if (!an || !at || !as) return;
+      S.automations.push({ id: uid(), name: an, time: at, sceneId: as, enabled: true, lastRun: null });
+      log("Automation added: " + an);
+    }
+    else if (act === "del-auto") {
+      S.automations = S.automations.filter(function (a) { return a.id !== id; });
+      log("Automation deleted");
+    }
+    else if (act === "alarm") {
+      S.alarm = id; S.alarmChangedAt = Date.now(); log("Alarm record set to " + label(id));
+    }
+    else if (act === "export") { exportBackup(); return; }
+    else if (act === "reset") {
+      if (!window.confirm("Erase all BlackBerry Home data on this Mac?")) return;
+      S = defaults(); log("App reset to starter setup");
+    }
+    else { return; }
+
+    save(); render();
+  });
+
+  document.body.addEventListener("change", function (e) {
+    var t = e.target;
+    var chg = t.getAttribute && t.getAttribute("data-chg");
+    if (!chg) return;
+
+    if (chg === "import") {
+      var f = t.files && t.files[0]; if (!f) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          var obj = JSON.parse(reader.result);
+          if (!obj.devices || !obj.rooms || !obj.scenes || !obj.automations) throw new Error("bad");
+          S = obj; log("Backup restored"); save(); render();
+        } catch (err) { window.alert("That file is not a BlackBerry Home backup."); }
+      };
+      reader.readAsText(f);
+      return;
+    }
+    if (chg === "on") {
+      var dev = byId(S.devices, t.getAttribute("data-id"));
+      if (dev) { dev.on = t.checked; log(dev.name + (t.checked ? " on" : " off")); }
+    }
+    if (chg === "auto") {
+      var au = byId(S.automations, t.getAttribute("data-id"));
+      if (au) { au.enabled = t.checked; log("Automation " + au.name + (t.checked ? " on" : " off")); }
+    }
+    save(); render();
+  });
+
+  document.body.addEventListener("input", function (e) {
+    var t = e.target;
+    var id = t.getAttribute && t.getAttribute("data-slide");
+    if (!id) return;
+    var dev = byId(S.devices, id);
+    if (dev) { dev.brightness = Number(t.value); save(); }
+  });
+
+  function exportBackup() {
+    var blob = new Blob([JSON.stringify(S, null, 2)], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "blackberry-home-backup.json";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.parentNode && a.parentNode.removeChild(a); }, 1000);
+  }
+
+  document.body.addEventListener("click", function (e) {
+    var el = e.target.closest && e.target.closest("[data-act='rerun-setup']");
+    if (!el) return;
+    SETUP.setupDone = false; saveSetup();
+    obChecks = null;
+    startOnboard();
+  });
+
+  // ---------- Start ----------
+  setInterval(tickAutomations, 15000);
+  saveLocal();
+  if (SETUP.setupDone) {
+    show("overview");
+    tickAutomations();
+    if (AUTH) syncNow();
+  } else {
+    startOnboard();
+  }
+  setInterval(function () { if (current === "overview") render(); }, 60000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Each user keeps one document: users/{their own uid}
+    match /users/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null
+                            && request.auth.uid == userId
+                            && request.resource.size() < 900000;
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Everything else is closed by default
+  }
+}
