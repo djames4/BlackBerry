@@ -12,6 +12,15 @@ service cloud.firestore {
       allow delete: if request.auth != null && request.auth.uid == userId;
     }
 
+    // Voice data: users/{uid}/voice/{doc}, owner only
+    match /users/{userId}/voice/{docId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null
+                            && request.auth.uid == userId
+                            && request.resource.size() < 900000;
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
     // Everything else is closed by default
   }
 }

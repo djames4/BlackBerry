@@ -465,7 +465,7 @@
     var x = new XMLHttpRequest();
     x.open(method, url, true);
     var h = headers || {};
-    if (!h["Content-Type"]) h["Content-Type"] = "application/json";
+    if (!h["Content-Type"] && body != null) h["Content-Type"] = "application/json";
     for (var k in h) { if (h.hasOwnProperty(k)) x.setRequestHeader(k, h[k]); }
     x.onreadystatechange = function () {
       if (x.readyState !== 4) return;
@@ -626,7 +626,7 @@
     var body;
     if (!isConfigured()) {
       body = '<div class="note-box"><b style="color:var(--text)">Cloud accounts are not set up yet.</b><br>' +
-        "Follow SETUP.md, then paste your Firebase keys into config.js. Until then, everything saves on this Mac only.</div>";
+        "BlackBerry Core is not connected yet. Follow SETUP.md to connect it. Until then, everything saves on this Mac only.</div>";
     } else if (AUTH) {
       body = '<div class="card">' +
         row("Signed in", AUTH.email, '<span class="badge ok">CLOUD</span>') +
@@ -698,15 +698,15 @@
   function runChecks() {
     obChecks = [];
     var c = cfg();
-    var configured = { name: "Firebase settings are filled in", ok: isConfigured(),
-      help: "Open the file in TextEdit and check that apiKey and projectId are present." };
+    var configured = { name: "BlackBerry Core settings are filled in", ok: isConfigured(),
+      help: "Your BlackBerry Core settings are missing from this app. See SETUP.md, step 1." };
     obChecks.push(configured);
     if (!configured.ok) return renderOnboard();
 
     var reach = { name: "BlackBerry Core is reachable", ok: false,
-      help: "Could not reach Firebase. Check your internet connection and try again." };
-    var mail = { name: "Email sign-in is turned on", ok: false,
-      help: "In the Firebase console, go to Authentication > Sign-in method, and turn on Email/Password." };
+      help: "BlackBerry Core couldn't be reached. Check your internet connection and try again." };
+    var mail = { name: "BlackBerry Core works", ok: false,
+      help: "BlackBerry Core is reachable, but email sign-in is turned off. See SETUP.md, step 1." };
     obChecks.push(reach, mail);
     renderOnboard();
 

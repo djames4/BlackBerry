@@ -237,15 +237,15 @@
     ["Home bridge", "Core", "Connection between Core and HOME, read-only first.", "Planned · 0.3"],
     ["Passport link", "Core", "Connection between Core and the BlackBerry Passport.", "Planned · 0.2"],
 
-    ["Auth providers", "Firebase", "Sign-in methods offered by Firebase Authentication.", "Planned · 0.1"],
-    ["Database", "Firebase", "Cloud Firestore collections and their contents.", "Planned · 0.1"],
-    ["Security rules", "Firebase", "Who may read and write each part of the database.", "Planned · 0.1"],
-    ["App Check", "Firebase", "Checks that requests come from your real apps.", "Planned · 0.8"],
-    ["Cloud functions", "Firebase", "Server-side code. Requires the Blaze plan, so it needs approval.", "Needs approval"],
-    ["Email templates", "Firebase", "Messages sent for password reset and verification.", "Planned · 0.1"],
-    ["Hosting", "Firebase", "Where the web pages of Core are published.", "Planned · 0.1"],
-    ["Spark quota", "Firebase", "How much of the free plan has been used.", "Planned · 0.1"],
-    ["Emulator", "Firebase", "Test Firebase on your Mac before going live.", "Planned · 0.1"],
+    ["Auth providers", "Cloud", "Ways people can sign in to BlackBerry Core.", "Planned · 0.1"],
+    ["Database", "Cloud", "What BlackBerry Core stores, and where.", "Planned · 0.1"],
+    ["Security rules", "Cloud", "Who may read and write each part of BlackBerry Core.", "Planned · 0.1"],
+    ["App Check", "Cloud", "Checks that requests come from your real apps.", "Planned · 0.8"],
+    ["Cloud functions", "Cloud", "Server-side code. Needs a paid plan, so it needs your approval.", "Needs approval"],
+    ["Email templates", "Cloud", "Messages sent for password reset and sign-in.", "Planned · 0.1"],
+    ["Hosting", "Cloud", "Where the BlackBerry web pages are published.", "Planned · 0.1"],
+    ["Free plan usage", "Cloud", "How much of the free allowance has been used.", "Planned · 0.1"],
+    ["Emulator", "Cloud", "Test BlackBerry Core on your Mac before going live.", "Planned · 0.1"],
 
     ["Error log", "Monitor", "Errors from all three products, with secrets removed.", "Planned · 0.1"],
     ["Audit log", "Monitor", "Who changed what, and when.", "Planned · 0.8"],
@@ -375,7 +375,7 @@
   function openCore() {
     openPanel("Core", "BlackBerry Core",
       "The central cloud platform. It connects accounts, devices, the assistant and HOME. Every tile around this box is one of its menus.",
-      "Prototype", "Nothing here is connected to Firebase yet. This screen is a local prototype.");
+      "Prototype", "Nothing here is connected yet. This screen is a local prototype.");
   }
   box.addEventListener("click", openCore);
   box.addEventListener("keydown", function (e) { if (e.key === "Enter") openCore(); });
